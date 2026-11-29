@@ -2,6 +2,8 @@
 
 ## Approach
 
+Keep `index.html` as the browser entry point. Link every lesson and reference page back to it, and update its lesson list when new material becomes available. Keep available lessons distinct from planned coverage.
+
 The learner works with Spring Boot daily. Use familiar controllers, services, repositories, and Maven; explain ArchUnit concepts without reteaching ordinary Java. A separate Rust course establishes a preference for short HTML lessons and one or two implementation exercises per lesson, with explicit expected behavior and a run/review loop.
 
 Introduce each unfamiliar term in context before relying on it. Provide optional syntax hints, but do not solve exercise rules in the supplied source. Predictions supplement implementation. Preserve the learner's code and record understanding only after their explanation or work demonstrates it.

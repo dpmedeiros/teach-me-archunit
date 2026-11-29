@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ArchUnit for Spring Boot · Course home</title>
+  <link rel="stylesheet" href="assets/course.css">
+</head>
+<body>
+<main>
+  <nav aria-label="Course navigation">
+    <a href="lessons/0001-catch-a-forbidden-dependency.html">Start Lesson 1</a>
+    <a href="#lessons">Available lessons</a>
+    <a href="#references">References</a>
+    <a href="#planned">Later lessons</a>
+  </nav>
+  <header>
+    <h1>ArchUnit for Spring Boot</h1>
+    <p class="lede">Turn architecture decisions into tests for your Java applications, then carry those
+      constraints into a Rust migration.</p>
+  </header>
+  <p>Start with familiar controllers, services, and repositories. Write a rule that catches a forbidden
+    dependency, then introduce rules into existing code while you repair old violations gradually.</p>
+  <p><a href="lessons/0001-catch-a-forbidden-dependency.html">Start Lesson 1: Catch a forbidden dependency</a>.</p>
+
+  <section aria-labelledby="lessons">
+    <h2 id="lessons">Available lessons</h2>
+    <ol>
+      <li><a href="lessons/0001-catch-a-forbidden-dependency.html">Catch a forbidden dependency</a>.
+        Import compiled Java classes and write a rule that prevents controllers from using persistence
+        directly. Add a forbidden reference to prove the rule catches it.</li>
+      <li><a href="lessons/0002-freeze-existing-violations.html">Freeze existing violations</a>.
+        Record accepted existing violations, reject new ones, and show that a repaired violation cannot
+        return after you update the saved record.</li>
+      <li><a href="lessons/0003-enforce-a-rust-dependency-constraint.html">Enforce a Rust dependency constraint</a>.
+        Write a <code>cargo-deny</code> policy that rejects a forbidden package dependency.
+        This optional migration track follows lesson 2.</li>
+    </ol>
+    <p>Each lesson includes an exercise you implement yourself. Bring your code and test output back
+      for review before moving on.</p>
+  </section>
+
+  <section aria-labelledby="references">
+    <h2 id="references">Keep nearby</h2>
+    <ul>
+      <li><a href="reference/archunit-first-steps.html">ArchUnit first steps</a>: terminology, package
+        patterns, and the operations used in the first lessons.</li>
+      <li><a href="reference/freezing-workflow.html">Freezing workflow and CI</a>: store configuration,
+        review of accepted violations, and automated verification.</li>
+      <li><a href="reference/java-rust-constraints.html">Java and Rust constraint tools</a>: choose a
+        check for package dependencies, module access, public APIs, or service contracts.</li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="planned">
+    <h2 id="planned">Planned later lessons</h2>
+    <p>Later lessons will cover Spring annotations and JUnit integration, layers and dependency cycles,
+      and adopting rules in a real repository. The Rust track will continue with module rules, public
+      API compatibility, and contracts between Java clients and Rust services.</p>
+    <p>These lessons are planned; their order will follow the exercises and what needs more practice.
+      See the <a href="NOTES.md">course direction and progress</a> for the proposed sequence.</p>
+  </section>
+</main>
+</body>
+</html>

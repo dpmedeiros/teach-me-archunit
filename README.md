@@ -4,6 +4,8 @@ A progressive course for a Spring Boot developer introducing architecture checks
 
 ## Start here
 
+Open [index.html](index.html) in a browser for the course home page, available lessons, references, and roadmap.
+
 1. [Catch a forbidden Java dependency](lessons/0001-catch-a-forbidden-dependency.html): import compiled classes, read a rule, then write and challenge your own rule.
 2. [Freeze existing violations](lessons/0002-freeze-existing-violations.html): record existing debt, reject new violations, and prevent a repaired violation from returning.
 3. [Enforce a Rust dependency constraint](lessons/0003-enforce-a-rust-dependency-constraint.html): choose a complementary tool and write a crate-dependency policy.
