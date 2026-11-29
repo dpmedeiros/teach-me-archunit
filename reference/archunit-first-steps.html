@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ArchUnit first steps</title><link rel="stylesheet" href="../assets/course.css"></head>
+<body><main>
+<nav aria-label="Course navigation"><a href="../lessons/0001-catch-a-forbidden-dependency.html">Lesson 1</a>
+<a href="freezing-workflow.html">Freezing</a><a href="java-rust-constraints.html">Java and Rust</a></nav>
+<header><p class="eyebrow">Quick reference</p><h1>ArchUnit first steps</h1>
+<p class="lede">Import compiled code, describe a constraint, then execute the check.</p></header>
+
+<h2 id="terms">Vocabulary</h2>
+<dl>
+<dt>Bytecode</dt><dd>The compiled JVM class files ArchUnit inspects. Source changes matter after compilation.</dd>
+<dt>Dependency</dt><dd>A recorded relationship between types, such as a field type, method signature,
+inheritance relationship, annotation, or method call. It is broader than a call made during a running request.</dd>
+<dt>Imported classes</dt><dd>The classes selected for analysis. The test's import scope and exclusion settings
+determine which application code is checked.</dd>
+<dt>Predicate</dt><dd>A selection criterion, such as residing in a package. The fluent rule's
+<code>that()</code> clause applies predicates to the subjects.</dd>
+<dt>Condition</dt><dd>The requirement checked for the selected subjects, introduced by <code>should()</code>.</dd>
+<dt>Violation</dt><dd>A failure of the condition. A failure report can contain several descriptions for one class.</dd>
+<dt>Baseline</dt><dd>Stored descriptions of accepted existing violations of a frozen rule.</dd>
+</dl>
+<p>Primary reading: <a href="https://www.archunit.org/userguide/html/000_Index.html#_ideas_and_concepts">ArchUnit concepts</a>
+and <a href="https://www.archunit.org/userguide/html/000_Index.html#_the_lang_api">rule language</a>.</p>
+
+<h2 id="pattern">Read the package pattern</h2>
+<table><thead><tr><th scope="col">Pattern</th><th scope="col">Meaning</th></tr></thead><tbody>
+<tr><td><code>com.example.orders.domain</code></td><td>That exact package.</td></tr>
+<tr><td><code>com.example.orders.domain..</code></td><td>The domain package and its descendants.</td></tr>
+<tr><td><code>..domain..</code></td><td>A domain package segment with any number of segments before or after it.</td></tr>
+</tbody></table>
+<p>These are ArchUnit package patterns, not Java regular expressions.
+<a href="https://www.archunit.org/userguide/html/000_Index.html#_package_dependency_checks">Official examples</a>.</p>
+
+<h2 id="operations">The operations used in the first lessons</h2>
+<dl>
+<dt><code>ClassFileImporter.importPackages(...)</code></dt>
+<dd><strong>Purpose:</strong> load the selected compiled packages for analysis.
+<strong>Input:</strong> package names and the importer's options.
+<strong>Output:</strong> <code>JavaClasses</code>, ArchUnit's model of the imported classes.
+<strong>Side effects:</strong> reads classpath resources and may resolve related types from the classpath.</dd>
+<dt><code>ArchRule.check(classes)</code></dt>
+<dd><strong>Purpose:</strong> assert an architecture rule in a test.
+<strong>Input:</strong> the imported classes.
+<strong>Output:</strong> no return value; a rule violation raises an assertion failure.
+<strong>Side effects:</strong> an ordinary rule does not write a baseline. A frozen rule can write its store.</dd>
+<dt><code>FreezingArchRule.freeze(rule)</code></dt>
+<dd><strong>Purpose:</strong> evaluate a rule against saved violation descriptions.
+<strong>Input:</strong> an existing rule.
+<strong>Output:</strong> a wrapped rule.
+<strong>Side effects:</strong> wrapping alone does not evaluate it. Subsequent evaluation reads and,
+when needed and permitted, writes the configured violation store.</dd>
+</dl>
+
+<h2 id="debug">When a rule surprises you</h2>
+<p>Confirm test discovery, compilation, imported scope, selected subjects, and the exact dependency named
+in the report. The default empty-selection failure catches some mistaken package patterns; it does not
+establish that your import covers every intended module. Test a forbidden example deliberately.</p>
+<p>Reflection, dynamically generated proxies, external service calls, and runtime wiring can require other
+tests. ArchUnit's static class model does not establish that Spring can start or that an HTTP contract is compatible.</p>
+<footer><p><a href="../RESOURCES.md">Primary readings</a> ·
+<a href="../lessons/0001-catch-a-forbidden-dependency.html#exercise">Return to the first exercise</a>.</p></footer>
+</main></body></html>

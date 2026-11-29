@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>02 · Freeze existing violations</title>
+  <link rel="stylesheet" href="../assets/course.css">
+</head>
+<body><main>
+  <nav aria-label="Course navigation">
+    <a href="0001-catch-a-forbidden-dependency.html">Previous: a dependency rule</a>
+    <a href="../reference/freezing-workflow.html">Freezing reference</a>
+    <a href="0003-enforce-a-rust-dependency-constraint.html">Rust migration track</a>
+  </nav>
+  <header>
+    <p class="eyebrow">ArchUnit for Spring Boot · Lesson 02 · About 20 minutes</p>
+    <h1>Freeze existing violations</h1>
+    <p class="lede">Introduce a useful constraint today, then remove old violations gradually.</p>
+  </header>
+  <p>Prerequisite: your lesson 1 rule passes and you have proved that it catches a forbidden dependency.</p>
+  <section class="exercise" aria-labelledby="recall-title">
+    <h2 id="recall-title">Recall before reading</h2>
+    <p>Where does ArchUnit get its evidence? What change did you make to prove your rule was running?</p>
+    <details><summary>Check the idea</summary><p>It inspects compiled classes. An actual forbidden type
+      reference made the architecture test fail; removing the reference made it pass again.</p></details>
+  </section>
+
+  <h2 id="baseline">Accept a known starting point</h2>
+  <p>A <strong>baseline</strong> is the saved set of existing violation descriptions that you accept
+    temporarily. <code>FreezingArchRule</code> wraps a rule and compares its current violations with that
+    baseline. New, unmatched descriptions fail; a normal updating run removes descriptions whose
+    violations have been fixed. Read <a href="https://www.archunit.org/userguide/html/000_Index.html#_freezing_arch_rules">Freezing Arch Rules</a>.</p>
+  <pre><code>ArchRule frozenRule = FreezingArchRule.freeze(existingRule);
+frozenRule.check(classes);</code></pre>
+  <p>This schematic example assumes you already constructed <code>existingRule</code> and imported
+    <code>classes</code>. Import <code>com.tngtech.archunit.library.freeze.FreezingArchRule</code>.
+    The first successful evaluation of a previously unrecorded rule saves its current violations,
+    provided the store settings permit the required writes.</p>
+  <table>
+    <thead><tr><th scope="col">Change after baselining</th><th scope="col">Expected result</th></tr></thead>
+    <tbody>
+      <tr><td>Keep the recorded violation</td><td>Pass.</td></tr>
+      <tr><td>Add a different forbidden reference to that same old class</td><td>Fail on the new violation.</td></tr>
+      <tr><td>Fix the recorded violation</td><td>Pass and reduce the baseline when updates are allowed.</td></tr>
+      <tr><td>Reintroduce it after that reduction is saved</td><td>Fail.</td></tr>
+    </tbody>
+  </table>
+  <p>Freezing does not consult Git history or classify classes as old and new. It recognizes reported
+    violations. The default matcher ignores source line numbers, so inserting blank lines usually
+    does not turn a known violation into a new one.
+    <a href="https://javadoc.io/static/com.tngtech.archunit/archunit/1.5.1/com/tngtech/archunit/library/freeze/FreezingArchRule.html">Matching behavior</a>.</p>
+
+  <section class="exercise" id="exercise" aria-labelledby="exercise-title">
+    <h2 id="exercise-title">Exercise: complete the freeze cycle</h2>
+    <p>Work in the same Maven lab and keep both existing tests. Write
+      <code>FrozenServiceArchitectureTest.java</code> from scratch in the same test package.
+      Give it a new rule: classes in <code>..service..</code> must not depend directly on classes
+      in <code>..web..</code>. Keep the rule's description stable throughout this exercise.</p>
+    <ol>
+      <li>Add an <code>OrderController</code>-typed field named <code>legacyController</code> to <code>OrderService</code>.
+        It can remain uninitialized and non-final for this static-check experiment. Before freezing,
+        confirm that your ordinary rule fails.</li>
+      <li>Wrap the new rule yourself and call <code>check</code> only on its frozen form.
+        Run the one-time command below to record the starting violations,
+        then run ordinary <code>mvn test</code>. Both runs should pass. Open the files in
+        <code>archunit_store/</code> and identify the field's description.</li>
+      <li>In that same service, add a second <code>OrderController</code>-typed field named <code>newController</code>.
+        An ordinary test run must fail. Remove only the new field; the test should pass again.</li>
+      <li>Remove <code>legacyController</code> and run ordinary <code>mvn test</code>.
+        Confirm its recorded description disappears. Save a copy of the reduced store, then
+        reintroduce the exact same field. The test must now fail. Remove it and finish with a passing run.</li>
+    </ol>
+    <p class="label">One-time initial baseline command, from exercises/architecture-lab</p>
+    <pre><code>mvn test -Darchunit.freeze.store.default.allowStoreCreation=true</code></pre>
+    <p>The supplied <code>src/test/resources/archunit.properties</code> sets creation to false,
+      updates to true, and refreezing to false for normal local runs. Store files live in the
+      lab's <code>archunit_store/</code>, outside disposable <code>target/</code> output.</p>
+    <details>
+      <summary>Why must I run after fixing the old field?</summary>
+      <p>The stored baseline only changes when the frozen rule evaluates the repaired code with
+        updates allowed. Deleting and restoring the field between runs leaves the original baseline
+        intact, so it can still recognize that violation.</p>
+    </details>
+    <details>
+      <summary>The number of violations surprised me</summary>
+      <p>ArchUnit reports dependency evidence, which can include fields, constructor parameters,
+        and method calls. Read the descriptions; do not equate the count with a count of files or classes.</p>
+    </details>
+  </section>
+
+  <h2 id="team">Carry the baseline with the code</h2>
+  <p>In a team repository, review and version the store alongside the rule. Include the reduced store
+    with a code fix so other machines enforce the same progress. Do not routinely delete the store
+    or enable <code>freeze.refreeze=true</code>: those actions can accept violations you intended to reject.</p>
+  <p>The <a href="../reference/freezing-workflow.html#ci">CI reference</a> covers read-only verification,
+    renamed rules, and why an unrecorded baseline reduction can make a CI run fail. Keep that detail
+    for adoption work after you have seen the local cycle.</p>
+  <footer><p>Return with your rule, the new-violation failure, and the store change after the repair.
+    Explain what would happen if the repair were never evaluated before reintroduction. Ask in the
+    chat about any mismatch between your prediction and the observed result.</p></footer>
+</main></body></html>

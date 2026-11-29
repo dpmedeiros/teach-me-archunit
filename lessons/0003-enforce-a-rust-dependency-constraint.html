@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>03 · Enforce a Rust dependency constraint</title><link rel="stylesheet" href="../assets/course.css"></head>
+<body><main>
+<nav aria-label="Course navigation"><a href="0002-freeze-existing-violations.html">Previous: freezing</a>
+<a href="../reference/java-rust-constraints.html">Java/Rust tool reference</a><a href="../NOTES.md">Later lessons</a></nav>
+<header><p class="eyebrow">Optional Rust migration track · Lesson 03 · About 15 minutes after setup</p>
+<h1>Enforce a Rust dependency constraint</h1>
+<p class="lede">Keep a forbidden dependency out of a Rust component, even when its code compiles.</p></header>
+
+<h2 id="scope">Choose the unit your rule governs</h2>
+<p>A Rust <strong>crate</strong> is a compilation unit, such as a library or executable. A Cargo
+<strong>package</strong> is the project described by one <code>Cargo.toml</code>; it can contain multiple
+crate targets. A <strong>module</strong> organizes items inside a crate. Cargo dependency tools inspect
+package relationships, while a rule about two modules inside one crate needs a different view.
+<a href="https://doc.rust-lang.org/book/ch07-01-packages-and-crates.html">Packages and crates</a>.</p>
+<table><thead><tr><th scope="col">Requirement</th><th scope="col">Tool to investigate</th></tr></thead><tbody>
+<tr><td>This package must not depend on a particular library.</td><td><a href="https://embarkstudios.github.io/cargo-deny/checks/bans/cfg.html">cargo-deny</a>: package dependency policy.</td></tr>
+<tr><td>Inspect internal dependencies and reject cycles in the selected graph.</td><td><a href="https://github.com/regexident/cargo-modules#acyclic-mode">cargo-modules</a>: structure, dependency graphs, and an acyclic check.</td></tr>
+<tr><td>A compatible library release must preserve its public Rust API.</td><td><a href="https://github.com/obi1kenobi/cargo-semver-checks">cargo-semver-checks</a>: compare the API with an earlier version.</td></tr>
+<tr><td>Only selected modules should access an implementation detail.</td><td><a href="https://doc.rust-lang.org/reference/visibility-and-privacy.html">Rust visibility</a>: private items and restricted <code>pub</code> visibility checked by the compiler.</td></tr>
+</tbody></table>
+<p>These complement ArchUnit on the Java side. Today's exercise uses <code>cargo-deny</code> because
+the constraint concerns a dependency declared in a manifest. Read its
+<a href="https://embarkstudios.github.io/cargo-deny/checks/bans/cfg.html#deny">deny field documentation</a>.</p>
+
+<h2 id="setup">Set up an isolated experiment</h2>
+<p>Use Cargo and a Rust toolchain supported by your cargo-deny release. The course verified cargo-deny
+0.22.1 with Rust 1.98.0. Installing the pinned tool is a one-time step and may take several minutes:</p>
+<pre><code>cargo install --locked cargo-deny --version 0.22.1
+cargo deny --version</code></pre>
+<p>For this session, a verified temporary binary is also available; see the
+<a href="../SETUP.md#rust-tool">Rust setup note</a>. Create your own exercise package:</p>
+<pre><code>cd "/home/dmedeiros/Documents/ChatGPT/Teach me ArchUnit"
+cargo new --bin --vcs none exercises/rust-dependency-lab
+cd exercises/rust-dependency-lab
+cargo add regex@1
+cargo check</code></pre>
+<p>Leave the generated Hello World program unchanged. Cargo should accept the declared dependency
+even though the program never calls it. This experiment chooses <code>regex</code> arbitrarily;
+the ban represents a team policy, not a problem with the library.
+<a href="https://doc.rust-lang.org/cargo/commands/cargo-add.html">cargo add</a>.</p>
+
+<section class="exercise" id="exercise" aria-labelledby="exercise-title">
+<h2 id="exercise-title">Exercise: write the policy yourself</h2>
+<p>Create <code>deny.toml</code> from scratch beside this package's <code>Cargo.toml</code>.
+Write a minimal policy that bans every version of <code>regex</code> and gives a short reason.
+Use the official <code>[bans]</code> documentation to find the syntax. Keep the program unchanged.</p>
+<ol>
+<li>Run <code>cargo deny check bans</code>. Expect a nonzero exit and an <code>error[banned]</code>
+diagnostic naming <code>regex</code>. A tool installation or network error does not demonstrate the rule.</li>
+<li>Run <code>cargo remove regex</code>, then repeat the check. Expect success; keep the ban in place.</li>
+<li>Run <code>cargo add regex@1</code>. The same policy must reject the dependency again.</li>
+<li>Remove the dependency once more and finish with <code>cargo check</code> and
+<code>cargo deny check bans</code> passing.</li>
+</ol>
+<details><summary>Configuration hint</summary><p>The relevant table is <code>[bans]</code>.
+Its <code>deny</code> field is a list; entries can carry a package <code>name</code> and a
+<code>reason</code>. You do not need a full generated configuration to express this one policy.</p></details>
+<p>Explain why this check fails even when no Rust source mentions the library, while ArchUnit's
+unused Java import experiment may produce no dependency. The two tools inspect different evidence.</p>
+</section>
+
+<h2 id="legacy">What about existing Rust dependency debt?</h2>
+<p>cargo-deny supports explicit <code>wrappers</code> for a banned dependency: named packages can
+depend directly on it while other consumers remain forbidden. A permitted wrapper keeps its permission
+until you remove it. This is a scoped exception, without ArchUnit's automatic shrinking set of
+violation descriptions. See the <a href="https://embarkstudios.github.io/cargo-deny/checks/bans/diags.html#allowed-by-wrapper">wrapper diagnostics</a>.</p>
+<p>Later practice will add an approved adapter and an unapproved consumer, then inspect the graph with
+cargo-modules and test a Rust API change with cargo-semver-checks. The
+<a href="../reference/java-rust-constraints.html">migration reference</a> also covers experimental
+Rust architecture libraries and Java/Rust service contracts.</p>
+<footer><p>Bring your policy and its failure diagnostic back to the chat. Ask about any unfamiliar Cargo
+operation. We will distinguish a correct dependency policy from a module rule before moving on.</p></footer>
+</main></body></html>

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Freezing workflow and CI</title><link rel="stylesheet" href="../assets/course.css"></head>
+<body><main>
+<nav aria-label="Course navigation"><a href="../lessons/0002-freeze-existing-violations.html">Freeze exercise</a>
+<a href="archunit-first-steps.html">First steps</a><a href="java-rust-constraints.html">Rust tools</a></nav>
+<header><p class="eyebrow">Adoption reference · ArchUnit 1.5.1</p><h1>Keep progress in the baseline</h1>
+<p class="lede">Version the accepted violation descriptions and review every change to them.</p></header>
+
+<h2 id="local">Local configuration</h2>
+<p>The lab stores these properties in <code>src/test/resources/archunit.properties</code>:</p>
+<pre><code>freeze.store.default.path=archunit_store
+freeze.store.default.allowStoreCreation=false
+freeze.store.default.allowStoreUpdate=true
+freeze.refreeze=false</code></pre>
+<p>The path is relative to the test JVM's working directory. The lab pins that directory to the Maven
+project directory, so running Maven with <code>-f</code> does not move the store. Configure the same
+working directory for direct IDE test runs. Keep the store outside <code>target/</code>.</p>
+<p><code>allowStoreUpdate=true</code> permits normal removal of resolved violations. It does not normally
+accept a new violation for an already recorded rule. <code>freeze.refreeze=true</code> deliberately
+replaces the baseline with current results; keep it off during ordinary enforcement.
+<a href="https://www.archunit.org/userguide/html/000_Index.html#_freezing_arch_rules">Configuration in the official guide</a>.</p>
+
+<h2 id="introduce">Introduce one rule</h2>
+<ol>
+<li>Run the ordinary rule first. Review its actual violations and whether it expresses the intended policy.</li>
+<li>Wrap it with <code>FreezingArchRule.freeze</code>. With the intended legacy code checked out,
+run once with <code>-Darchunit.freeze.store.default.allowStoreCreation=true</code>.</li>
+<li>Review and version all store files with the test, including the store index. The lab does not ignore them.</li>
+<li>Run with normal settings. Add a forbidden reference temporarily and prove the build fails.</li>
+</ol>
+<p>Keep the final rule description stable. The default text store uses descriptions to identify rules;
+renaming a description can create another entry. In ArchUnit 1.5.1, a new description can be recorded in
+an existing store while <code>allowStoreCreation=false</code> and <code>allowStoreUpdate=true</code>.
+The course's isolated tests verified this behavior against the published implementation.</p>
+<p>If you choose an explicit description with <code>as(...)</code>, make it explain the constraint.
+Stable text reduces accidental churn but does not prove the rule's meaning stayed the same.
+Review the rule and its selected scope whenever either changes.</p>
+
+<h2 id="ci">CI verifies a reviewed store</h2>
+<p>This recommended CI policy forbids both creating and changing the baseline during verification:</p>
+<pre><code>mvn test \
+  -Darchunit.freeze.store.default.allowStoreCreation=false \
+  -Darchunit.freeze.store.default.allowStoreUpdate=false \
+  -Darchunit.freeze.refreeze=false</code></pre>
+<p>Existing recorded violations still pass. New violations fail. A missing store, newly recorded rule,
+or change needed to remove a resolved violation also fails because CI cannot write the store.</p>
+<p>After fixing debt, run locally with updates allowed, inspect the smaller baseline, and include it with
+the code fix. CI then sees an already-current store. This extra failure on an unrecorded improvement is
+the tradeoff for making baseline changes explicit in review.</p>
+<p>An alternative is to allow ordinary shrinking in CI and fail the job if the tracked store changes.
+That requires an extra check and still needs review to distinguish removals from newly accepted entries.
+The course uses the simpler read-only policy. These are repository workflow choices, not ArchUnit's defaults.</p>
+
+<h2 id="matching">What freezing can miss or misclassify</h2>
+<p>The matcher compares descriptions and ignores source line numbers plus generated numbering for
+anonymous classes and lambda expressions. Editing a class name or method signature can make the same
+architectural debt look new. Conversely, an equivalent description can still match accepted debt after
+code changes. Freezing therefore means "no newly unmatched reported violations," not a proof that
+every changed line complies.
+<a href="https://javadoc.io/static/com.tngtech.archunit/archunit/1.5.1/com/tngtech/archunit/library/freeze/FreezingArchRule.html">FreezingArchRule API</a>.</p>
+<p>During refactors, inspect the old and new descriptions. Do not use refreezing as a routine way to turn
+a red test green. Excluding a whole legacy package also excludes its future code, which is a broader
+exception than accepting the violations currently present.</p>
+<footer><p><a href="../VERIFICATION.md">Observed behavior and verification limits</a> ·
+<a href="../lessons/0002-freeze-existing-violations.html#exercise">Return to the exercise</a>.</p></footer>
+</main></body></html>

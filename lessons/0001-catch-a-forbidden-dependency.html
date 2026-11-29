@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>01 · Catch a forbidden Java dependency</title>
+  <link rel="stylesheet" href="../assets/course.css">
+</head>
+<body><main>
+  <nav aria-label="Course navigation">
+    <a href="../README.md">Course home</a>
+    <a href="../reference/archunit-first-steps.html">Quick reference</a>
+    <a href="0002-freeze-existing-violations.html">Next: freezing</a>
+  </nav>
+  <header>
+    <p class="eyebrow">ArchUnit for Spring Boot · Lesson 01 · About 15 minutes</p>
+    <h1>Catch a forbidden dependency</h1>
+    <p class="lede">Write a test that prevents a controller from reaching directly into persistence.</p>
+  </header>
+
+  <h2 id="idea">Turn a design decision into a test</h2>
+  <p>Your team agrees that controllers call services, and services coordinate persistence.
+    Java will still compile a controller that accepts a repository in its constructor.
+    ArchUnit lets you make that unwanted dependency fail a test.</p>
+  <p>ArchUnit reads <strong>bytecode</strong>, the compiled <code>.class</code> files, and builds
+    a model of classes and their dependencies. A <strong>rule</strong> selects part of that model
+    and checks a condition. These tests run without starting Spring.
+    Read the short <a href="https://www.archunit.org/userguide/html/000_Index.html#_getting_started">official getting-started guide</a>.</p>
+
+  <h2 id="example">Read one supplied rule</h2>
+  <p>The <a href="../exercises/architecture-lab/src/test/java/com/example/orders/architecture/OrientationTest.java">supplied test</a>
+    protects a different decision: domain classes cannot depend on web classes. Its central expression is:</p>
+  <pre><code>ArchRule domainDoesNotDependOnWeb = noClasses()
+    .that().resideInAPackage("..domain..")
+    .should().dependOnClassesThat().resideInAPackage("..web..");</code></pre>
+  <p>Read it as one sentence: no classes in a domain package should depend on classes in a web package.
+    A <strong>package pattern</strong> selects package names; <code>..</code> matches any number
+    of package segments, including zero. Thus <code>..domain..</code> also includes nested domain packages.
+    <a href="https://www.archunit.org/userguide/html/000_Index.html#_package_dependency_checks">Package checks</a>.</p>
+  <p>The test imports <code>com.example.orders</code>, excludes compiled test classes, and calls
+    <code>domainDoesNotDependOnWeb.check(classes)</code>. Calling <code>check</code> executes the rule;
+    constructing the rule alone does not assert anything. The import is the code you inspect,
+    while the rule's <code>that()</code> clause selects which imported classes it governs.</p>
+
+  <h2 id="run">Run the supplied example</h2>
+  <p>Use the <a href="../SETUP.md">setup instructions</a> if Java or Maven is missing.</p>
+  <pre><code>cd "/home/dmedeiros/Documents/ChatGPT/Teach me ArchUnit/exercises/architecture-lab"
+mvn test</code></pre>
+  <p>Expect one passing <code>OrientationTest</code>. Inspect the four classes under
+    <code>src/main/java/com/example/orders</code>. The controller has a service reference;
+    the service has a repository reference. Our rules examine these direct dependencies.</p>
+
+  <section class="exercise" id="exercise" aria-labelledby="exercise-title">
+    <h2 id="exercise-title">Exercise: protect the controller's route</h2>
+    <p>Write <code>WebArchitectureTest.java</code> from scratch under
+      <code>src/test/java/com/example/orders/architecture</code>. Use a Jupiter <code>@Test</code>
+      method and the supplied importer as a syntax reference. Your rule must forbid every class
+      in <code>..web..</code> from depending directly on a class in <code>..persistence..</code>.</p>
+    <ol>
+      <li>Make the rule pass on the supplied code. Confirm both test classes execute.</li>
+      <li>Add a real repository-typed field or method parameter to <code>OrderController</code>.
+        Run again; the new architecture test must fail and name the forbidden dependency.</li>
+      <li>Remove that reference and run again. The test must pass.</li>
+      <li>Repeat the failure check with a class you create in <code>com.example.orders.web.admin</code>.
+        Your rule should cover it too. Remove the experimental class and run <code>mvn clean test</code>.</li>
+    </ol>
+    <p>A plain unused <code>import</code> statement is not a reliable negative example: it can leave
+      no dependency in compiled bytecode. A field or parameter type makes the intended dependency explicit.
+      One reference may produce multiple reported details.</p>
+    <details>
+      <summary>Syntax hint</summary>
+      <p>Keep the supplied test's import statements and package declaration nearby. Change the rule's
+        source package and target package to express the new requirement. Choose a test name that states
+        the starting condition and expected result. Do not disable the empty-selection check.</p>
+    </details>
+    <details>
+      <summary>My rule passes after adding the forbidden field</summary>
+      <p>Check that Maven discovered your <code>*Test</code> class, that the method has Jupiter's
+        <code>@Test</code>, and that you called <code>check(classes)</code>. Then verify the imported
+        root and package spellings. Run <code>mvn clean test</code> to rebuild the bytecode.</p>
+    </details>
+  </section>
+
+  <h2 id="explain">Explain the result</h2>
+  <p>Before opening lesson 2, explain why the controller can use a service that uses a repository
+    while your direct-dependency rule still passes. Also explain why a repository-typed field can
+    violate the rule even when no request ever uses that field.</p>
+  <footer>
+    <p>Bring your test and one failure message back to the chat. Ask about any unfamiliar syntax or
+      surprising result; we will review your reasoning before recording completion.</p>
+    <p>Next: <a href="0002-freeze-existing-violations.html">enforce a rule when the application already violates it</a>.</p>
+  </footer>
+</main></body></html>

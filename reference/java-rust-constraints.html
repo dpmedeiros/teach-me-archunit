@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Java and Rust constraint tools</title><link rel="stylesheet" href="../assets/course.css"></head>
+<body><main>
+<nav aria-label="Course navigation"><a href="../lessons/0003-enforce-a-rust-dependency-constraint.html">Rust exercise</a>
+<a href="freezing-workflow.html">Java freezing</a><a href="../NOTES.md">Course progression</a></nav>
+<header><p class="eyebrow">Migration reference · Sources checked November 24, 2026</p>
+<h1>Keep the intent across languages</h1>
+<p class="lede">Choose the check from the constraint and the evidence it needs.</p></header>
+
+<h2 id="java">What ArchUnit sees</h2>
+<p>TNG's ArchUnit analyzes JVM class files. It can protect Java packages, annotation conventions, and
+dependencies in code that calls a Rust service, including restricting which Java classes may use a
+generated client. It does not import ordinary Rust source or native Rust binaries, inspect the Rust
+implementation, or prove that an external service behaves correctly.
+<a href="https://www.archunit.org/userguide/html/000_Index.html#_introduction">ArchUnit's input model</a>.</p>
+<p>For example, "controllers must reach pricing through an application service" can become a Java
+dependency rule. "The Rust pricing API must keep returning amounts in minor currency units" needs an
+API or behavioral contract test. A shared architectural statement can lead to several concrete tests.</p>
+
+<h2 id="rust">Rust tools and the exercises they support</h2>
+<table><thead><tr><th scope="col">Tool</th><th scope="col">What it checks; planned practice</th></tr></thead><tbody>
+<tr><td>Rust compiler visibility</td><td>Restrict access to items using private modules and
+<code>pub(crate)</code>, <code>pub(super)</code>, or <code>pub(in ...)</code>. Exercise: expose a small
+service API while keeping storage details inaccessible; prove a forbidden access fails compilation.
+<a href="https://doc.rust-lang.org/reference/visibility-and-privacy.html">Reference</a>.</td></tr>
+<tr><td>cargo-deny</td><td>Apply dependency bans, allowed consumers, and other package policies.
+<a href="../lessons/0003-enforce-a-rust-dependency-constraint.html">The first exercise is ready</a>.
+Follow-up: allow one legacy adapter to depend on a banned library and reject another direct consumer.
+It does not inspect every source-level use within an allowed package.
+<a href="https://embarkstudios.github.io/cargo-deny/checks/bans/cfg.html">Configuration</a>.</td></tr>
+<tr><td>cargo-modules</td><td>Inspect module/item structure and dependency graphs. Its
+<code>cargo modules dependencies --lib --acyclic</code> mode fails on a detected cycle.
+Exercise: introduce an internal module cycle and inspect the reported graph. Choose the target and
+features explicitly; this is not a general arbitrary package-policy DSL.
+<a href="https://github.com/regexident/cargo-modules#acyclic-mode">Acyclic mode</a>.</td></tr>
+<tr><td>cargo-semver-checks</td><td>Find public Rust API changes that violate the intended semantic
+version compatibility. Exercise: remove a public function and compare with a saved earlier library
+version using <code>--baseline-root</code>. That baseline is an earlier API, not a list of accepted
+architecture violations. It does not check HTTP/JSON compatibility or all runtime behavior.
+<a href="https://github.com/obi1kenobi/cargo-semver-checks">Project documentation</a>.</td></tr>
+<tr><td>Cargo metadata</td><td>Export machine-readable package and resolved dependency information
+using <code>cargo metadata --format-version 1</code>. Use this if a precise graph policy cannot be
+expressed by an existing tool; account for dependency kinds and selected features/targets.
+It supplies evidence rather than enforcing a policy itself.
+<a href="https://doc.rust-lang.org/cargo/commands/cargo-metadata.html">Cargo Book</a>.</td></tr>
+</tbody></table>
+
+<h2 id="experimental">A Rust library with a similar rule style</h2>
+<p>The independent <code>archunit</code> crate, branded ArchUnitRust, documents file-dependency,
+layer, and cycle rules that run through Cargo tests. Its documentation currently identifies version
+0.0.2 and active development. It is a separate project from TNG's Java ArchUnit; compatible naming
+does not imply a shared implementation or freeze store.
+<a href="https://docs.rs/archunit/latest/archunit/">Crate documentation</a>.</p>
+<p>Its documented extraction is based on source syntax: it does not expand macros or inspect
+build-script-generated code, combines conditional-compilation branches conservatively, and uses
+files as dependency nodes. Treat it as an optional trial: compare what it detects against small
+fixtures containing a direct path, a re-export, a macro, and mutually exclusive feature branches.
+Do not adopt it for a particular rule until those examples establish useful coverage for that rule.</p>
+<p>No directly equivalent automatic shrinking violation store was verified among the Rust tools in
+this reference. Scoped exceptions, graph snapshots, and previous-API comparisons have different
+semantics. If a Rust policy needs grandfathered debt, evaluate the tool's actual exception behavior
+before designing custom baseline machinery.</p>
+
+<h2 id="contracts">Checks shared by Java and Rust</h2>
+<p>A <strong>contract test</strong> checks an agreement between a consumer and a provider, such as
+the requests a client sends and the responses it requires. Pact has JVM and Rust implementations.
+It can carry consumer expectations across a service rewrite; verify the provider against those
+expectations and check that both implementations support the chosen Pact specification and features.
+<a href="https://docs.pact.io/implementation_guides/jvm/readme">Pact JVM</a> ·
+<a href="https://docs.pact.io/implementation_guides/rust">Pact Rust</a>.</p>
+<p>The planned exercise keeps a Java client's expected interaction and verifies it against a Rust
+provider, including a deliberate response change that must fail. Contract tests cover the interactions
+you specify; keep integration and behavior tests for other migration risks.</p>
+<p>If the interface uses Protobuf, <code>buf breaking</code> checks schema compatibility against a
+chosen baseline. Pick the compatibility category for the clients and wire format you support.
+For HTTP/JSON, choose checks for your actual OpenAPI or JSON contract instead. Schema compatibility
+does not establish business semantics, such as currency units.
+<a href="https://buf.build/docs/breaking/">Buf breaking-change detection</a>.</p>
+<p>If Java invokes Rust through a native interface, add tests for calling conventions, data layout,
+resource ownership, and error handling at that interface. Neither Java bytecode rules nor Rust API
+compatibility checks establish those properties.</p>
+<footer><p>The course verified the Java lab, freezing experiments, and first cargo-deny exercise.
+The other tools were researched in primary documentation and remain planned hands-on lessons.
+<a href="../VERIFICATION.md">Verification details</a>.</p></footer>
+</main></body></html>
