@@ -31,3 +31,13 @@ The initial result should include one passing `OrientationTest`. The lab contain
 - [Course direction and progress](NOTES.md), [mission](MISSION.md), and [primary sources](RESOURCES.md).
 
 When you finish an exercise, return with your code and test output. We will review the rule's meaning and try a counterexample before adding a learning record.
+
+## Add a lesson
+
+Open your local clone in Codex with the Matt Pocock Skills plugin enabled. Type `$` in the chat composer and select `mattpocock-skills:teach`. [Install the plugin](https://github.com/mattpocock/skills#1-get-the-skills) · [Read the teach skill](https://github.com/mattpocock/skills/blob/main/skills/productivity/teach/SKILL.md)
+
+> Continue the ArchUnit course with a short lesson in the Java lab. Give me a rule to write and show me how to introduce a forbidden dependency to check that the rule catches it.
+
+Ask the agent to read `MISSION.md` for the course goals and pick a primary reading from `RESOURCES.md`. Have it follow the existing lessons, reuse `assets/course.css`, and save the next numbered HTML lesson under `lessons/`. Link the new lesson from `index.html` and open the link in your browser.
+
+Your progress stays local in `learning-records/`. In a fresh clone, tell the agent what you've already practiced so it can choose where to start.
