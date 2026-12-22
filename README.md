@@ -17,7 +17,7 @@ Start with lesson 1. Lesson 2 is ready because freezing is your priority; lesson
 Use a JDK version 17 or later and Maven 3.9 or later. The project compiles for Java 17 and pins ArchUnit 1.5.1 and JUnit Jupiter 5.13.4.
 
 ```sh
-cd "/home/dmedeiros/Documents/ChatGPT/Teach me ArchUnit/exercises/architecture-lab"
+cd "/home/dmedeiros/Projects/Teach me ArchUnit/exercises/architecture-lab"
 mvn test
 ```
 

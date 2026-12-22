@@ -5,7 +5,7 @@ The Java lab needs JDK 17 or later and Maven 3.9 or later. Its first run downloa
 ```sh
 java -version
 mvn -version
-cd "/home/dmedeiros/Documents/ChatGPT/Teach me ArchUnit/exercises/architecture-lab"
+cd "/home/dmedeiros/Projects/Teach me ArchUnit/exercises/architecture-lab"
 mvn test
 ```
 
@@ -21,7 +21,7 @@ While those directories exist, this shell setup lets you follow the lesson comma
 export JAVA_HOME='/tmp/archunit-course-tools/jdk-21.0.13.1+2'
 export PATH="/tmp/archunit-course-tools/apache-maven-3.9.9/bin:$JAVA_HOME/bin:$PATH"
 export MAVEN_OPTS='-Dmaven.repo.local=/tmp/archunit-course-tools/m2'
-cd "/home/dmedeiros/Documents/ChatGPT/Teach me ArchUnit/exercises/architecture-lab"
+cd "/home/dmedeiros/Projects/Teach me ArchUnit/exercises/architecture-lab"
 mvn test
 ```
 
